@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: <your-repo-url>.git
+    repoURL: https://github.com/Giri-dharan/k8s-gitops-learning.git
     targetRevision: main
     path: charts/webchart
     helm:
@@ -27,7 +27,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: <your-repo-url>.git
+    repoURL: https://github.com/Giri-dharan/k8s-gitops-learning.git
     targetRevision: main
     path: charts/webchart
     helm:
