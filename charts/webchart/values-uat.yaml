@@ -1,0 +1,4 @@
+replicaCount: 1
+color: amber
+ingress:
+  host: uat.localhost

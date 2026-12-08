@@ -1,0 +1,41 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: web-uat
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: <your-repo-url>.git
+    targetRevision: main
+    path: charts/webchart
+    helm:
+      valueFiles:
+        - values-uat.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: web-uat
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: web-prod
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: <your-repo-url>.git
+    targetRevision: main
+    path: charts/webchart
+    helm:
+      valueFiles:
+        - values-prod.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: web-prod
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true]

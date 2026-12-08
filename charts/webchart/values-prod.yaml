@@ -1,0 +1,4 @@
+replicaCount: 3
+color: green
+ingress:
+  host: prod.localhost
