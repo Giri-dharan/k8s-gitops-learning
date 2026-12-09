@@ -17,7 +17,7 @@ spec:
       containers:
         - name: web
           # CI rewrites this line with the new commit-SHA tag. Don't hand-edit the tag.
-          image: acrk8slearnenynn.azurecr.io/hello-app:v2
+          image: acrk8slearnenynn.azurecr.io/hello-app:3a13f69
           ports:
             - containerPort: 8080
           readinessProbe:
