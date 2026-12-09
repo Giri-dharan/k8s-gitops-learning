@@ -1,0 +1,68 @@
+name: hello-app CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/hello-app/**"              # only app code changes trigger a build
+      - ".github/workflows/hello-app.yml"
+  workflow_dispatch: {}                 # "Run workflow" button for manual runs
+
+permissions:
+  id-token: write   # allow requesting a GitHub OIDC token (for Azure login)
+  contents: write   # allow committing the new image tag back to this repo
+
+concurrency:
+  group: hello-app-deploy               # one deploy at a time, in order
+  cancel-in-progress: false
+
+env:
+  IMAGE_REPO: hello-app
+  MANIFEST: apps/hello/deployment.yaml
+
+jobs:
+  build-push-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Image tag = short commit SHA
+        run: echo "TAG=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - name: Azure login (OIDC - no password anywhere)
+        uses: azure/login@v2
+        with:
+          # IDs, not passwords. Stored as secrets only so they're masked in public logs.
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Log in to ACR
+        run: az acr login --name "${{ vars.ACR_NAME }}"
+
+      - name: Build and push image
+        run: |
+          IMAGE="${{ vars.ACR_NAME }}.azurecr.io/${IMAGE_REPO}:${TAG}"
+          docker build --build-arg VERSION="${TAG}" -t "$IMAGE" app/hello-app
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Point the manifest at the new image
+        run: |
+          sed -i -E "s#(image: ).*/${IMAGE_REPO}:.*#\1${IMAGE}#" "$MANIFEST"
+          git --no-pager diff "$MANIFEST"
+
+      - name: Commit and push (Argo CD deploys from here)
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$MANIFEST"
+          git commit -m "deploy: hello-app ${TAG}"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Summary
+        run: |
+          echo "### Deployed image" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`${IMAGE}\`" >> "$GITHUB_STEP_SUMMARY"
